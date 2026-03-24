@@ -1,0 +1,31 @@
+{
+  "": {
+    "dependencies": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/Stuck.d",
+    "object": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/Stuck.o",
+    "swift-dependencies": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/master.swiftdeps"
+  },
+  "/Users/michaelmiller/Desktop/stuck/Sources/Stuck/AppDelegate.swift": {
+    "object": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/AppDelegate.swift.o",
+    "swiftmodule": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/AppDelegate~partial.swiftmodule",
+    "swift-dependencies": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/AppDelegate.swiftdeps",
+    "diagnostics": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/AppDelegate.dia"
+  },
+  "/Users/michaelmiller/Desktop/stuck/Sources/Stuck/StatusMenuController.swift": {
+    "object": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/StatusMenuController.swift.o",
+    "swiftmodule": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/StatusMenuController~partial.swiftmodule",
+    "swift-dependencies": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/StatusMenuController.swiftdeps",
+    "diagnostics": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/StatusMenuController.dia"
+  },
+  "/Users/michaelmiller/Desktop/stuck/Sources/Stuck/StickyNoteController.swift": {
+    "object": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/StickyNoteController.swift.o",
+    "swiftmodule": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/StickyNoteController~partial.swiftmodule",
+    "swift-dependencies": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/StickyNoteController.swiftdeps",
+    "diagnostics": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/StickyNoteController.dia"
+  },
+  "/Users/michaelmiller/Desktop/stuck/Sources/Stuck/main.swift": {
+    "object": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/main.swift.o",
+    "swiftmodule": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/main~partial.swiftmodule",
+    "swift-dependencies": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/main.swiftdeps",
+    "diagnostics": "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/release/Stuck.build/main.dia"
+  }
+}

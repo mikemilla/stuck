@@ -1,0 +1,81 @@
+client:
+  name: basic
+  file-system: device-agnostic
+tools: {}
+targets:
+  "PackageStructure": ["<PackageStructure>"]
+  "Stuck-arm64-apple-macosx26.0-debug.exe": ["<Stuck-arm64-apple-macosx26.0-debug.exe>"]
+  "Stuck-arm64-apple-macosx26.0-debug.module": ["<Stuck-arm64-apple-macosx26.0-debug.module>"]
+  "main": ["<Stuck-arm64-apple-macosx26.0-debug.exe>","<Stuck-arm64-apple-macosx26.0-debug.module>"]
+  "test": ["<Stuck-arm64-apple-macosx26.0-debug.exe>","<Stuck-arm64-apple-macosx26.0-debug.module>"]
+default: "main"
+nodes:
+  "/Users/michaelmiller/Desktop/stuck/Sources/Stuck/":
+    is-directory-structure: true
+    content-exclusion-patterns: [".git",".build"]
+  "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck":
+    is-mutated: true
+commands:
+  "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck-entitlement.plist":
+    tool: write-auxiliary-file
+    inputs: ["<entitlement-plist>","<com.apple.security.get-task-allow>"]
+    outputs: ["/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck-entitlement.plist"]
+    description: "Write auxiliary file /Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck-entitlement.plist"
+
+  "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/sources":
+    tool: write-auxiliary-file
+    inputs: ["<sources-file-list>","/Users/michaelmiller/Desktop/stuck/Sources/Stuck/AppDelegate.swift","/Users/michaelmiller/Desktop/stuck/Sources/Stuck/StatusMenuController.swift","/Users/michaelmiller/Desktop/stuck/Sources/Stuck/StickyNoteController.swift","/Users/michaelmiller/Desktop/stuck/Sources/Stuck/main.swift"]
+    outputs: ["/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/sources"]
+    description: "Write auxiliary file /Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/sources"
+
+  "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.product/Objects.LinkFileList":
+    tool: write-auxiliary-file
+    inputs: ["<link-file-list>","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/AppDelegate.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/StatusMenuController.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/StickyNoteController.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/main.swift.o"]
+    outputs: ["/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.product/Objects.LinkFileList"]
+    description: "Write auxiliary file /Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.product/Objects.LinkFileList"
+
+  "/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt":
+    tool: write-auxiliary-file
+    inputs: ["<swift-get-version>","/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"]
+    outputs: ["/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"]
+    always-out-of-date: "true"
+    description: "Write auxiliary file /Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"
+
+  "<Stuck-arm64-apple-macosx26.0-debug.exe>":
+    tool: phony
+    inputs: ["<Stuck-arm64-apple-macosx26.0-debug.exe-CodeSigning>"]
+    outputs: ["<Stuck-arm64-apple-macosx26.0-debug.exe>"]
+
+  "<Stuck-arm64-apple-macosx26.0-debug.module>":
+    tool: phony
+    inputs: ["/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/AppDelegate.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/StatusMenuController.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/StickyNoteController.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/main.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Modules/Stuck.swiftmodule"]
+    outputs: ["<Stuck-arm64-apple-macosx26.0-debug.module>"]
+
+  "C.Stuck-arm64-apple-macosx26.0-debug.exe":
+    tool: shell
+    inputs: ["/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/AppDelegate.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/StatusMenuController.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/StickyNoteController.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/main.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.product/Objects.LinkFileList"]
+    outputs: ["/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck"]
+    description: "Linking ./.build/arm64-apple-macosx/debug/Stuck"
+    args: ["/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc","-L","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug","-o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck","-module-name","Stuck","-Xlinker","-no_warn_duplicate_libraries","-emit-executable","-Xlinker","-alias","-Xlinker","_Stuck_main","-Xlinker","_main","-Xlinker","-rpath","-Xlinker","@loader_path","@/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.product/Objects.LinkFileList","-Xlinker","-rpath","-Xlinker","/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-6.2/macosx","-target","arm64-apple-macosx13.0","-Xlinker","-add_ast_path","-Xlinker","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Modules/Stuck.swiftmodule","-plugin-path","/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing","-sdk","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk","-F","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks","-F","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/PrivateFrameworks","-I","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib","-L","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib","-g"]
+
+  "C.Stuck-arm64-apple-macosx26.0-debug.exe-entitlements":
+    tool: shell
+    inputs: ["/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck-entitlement.plist"]
+    outputs: ["<Stuck-arm64-apple-macosx26.0-debug.exe-CodeSigning>"]
+    description: "Applying debug entitlements to ./.build/arm64-apple-macosx/debug/Stuck"
+    args: ["codesign","--force","--sign","-","--entitlements","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck-entitlement.plist","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck"]
+
+  "C.Stuck-arm64-apple-macosx26.0-debug.module":
+    tool: shell
+    inputs: ["/Users/michaelmiller/Desktop/stuck/Sources/Stuck/AppDelegate.swift","/Users/michaelmiller/Desktop/stuck/Sources/Stuck/StatusMenuController.swift","/Users/michaelmiller/Desktop/stuck/Sources/Stuck/StickyNoteController.swift","/Users/michaelmiller/Desktop/stuck/Sources/Stuck/main.swift","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/sources"]
+    outputs: ["/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/AppDelegate.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/StatusMenuController.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/StickyNoteController.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/main.swift.o","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Modules/Stuck.swiftmodule"]
+    description: "Compiling Swift Module 'Stuck' (4 sources)"
+    args: ["/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc","-module-name","Stuck","-emit-dependencies","-emit-module","-emit-module-path","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Modules/Stuck.swiftmodule","-output-file-map","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/output-file-map.json","-incremental","-c","@/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Stuck.build/sources","-I","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/Modules","-target","arm64-apple-macosx13.0","-incremental","-enable-batch-mode","-serialize-diagnostics","-index-store-path","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/index/store","-Onone","-enable-testing","-j14","-DSWIFT_PACKAGE","-DDEBUG","-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE","-module-cache-path","/Users/michaelmiller/Desktop/stuck/.build/arm64-apple-macosx/debug/ModuleCache","-parseable-output","-Xfrontend","-entry-point-function-name","-Xfrontend","Stuck_main","-swift-version","5","-plugin-path","/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing","-sdk","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk","-F","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks","-F","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/PrivateFrameworks","-I","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib","-L","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib","-g","-Xcc","-isysroot","-Xcc","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk","-Xcc","-F","-Xcc","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks","-Xcc","-F","-Xcc","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/PrivateFrameworks","-Xcc","-fPIC","-Xcc","-g","-package-name","stuck"]
+
+  "PackageStructure":
+    tool: package-structure-tool
+    inputs: ["/Users/michaelmiller/Desktop/stuck/Sources/Stuck/","/Users/michaelmiller/Desktop/stuck/Package.swift","/Users/michaelmiller/Desktop/stuck/Package.resolved"]
+    outputs: ["<PackageStructure>"]
+    description: "Planning build"
+    allow-missing-inputs: true
+
