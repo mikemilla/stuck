@@ -457,21 +457,31 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     private let increaseFontButton = ToolBarButton()
     private let textColorButton = ToolBarButton()
     private let fontFamilyButton = ToolBarButton()
+    private let alignmentButton = ToolBarButton()
     private let closeButton = ToolBarButton()
     private let toolBar = ToolBarContainerView()
     private let toolBarStack = NSStackView()
     private let rootStack = NSStackView()
 
     private var scrollViewHeightConstraint: NSLayoutConstraint!
+    private var labelWidthConstraint: NSLayoutConstraint!
     private var textChangeObserver: NSObjectProtocol?
 
-    private static let preferredLabelWidth: CGFloat = 380
+    /// “Hide All Notes” parks the window off-screen with `alphaValue` 0 instead of `orderOut`, so Stuck never
+    /// loses all on-cycle windows (that handoff is what tends to slide Mission Control to another Space).
+    private var isParkedOffScreenForHideAll = false
+    private var frameBeforeHideAll: NSRect?
+
+    /// Empty / short notes start this narrow; width grows with the longest line up to `maxLabelWidth`.
+    private static let minLabelWidth: CGFloat = 96
+    private static let maxLabelWidth: CGFloat = 520
     private static let labelCornerRadius: CGFloat = 12
     private static let labelBackgroundAlpha: CGFloat = 0.7
-    private static let defaultNoteFontSize: CGFloat = 44
-    private static let minNoteFontSize: CGFloat = 20
+    private static let defaultNoteFontSize: CGFloat = 48
+    private static let minNoteFontSize: CGFloat = 24
     private static let maxNoteFontSize: CGFloat = 120
-    private static let noteFontSizeStep: CGFloat = 2
+    /// Larger steps → fewer sizes between min and max (nine levels from 24 to 120).
+    private static let noteFontSizeStep: CGFloat = 12
     /// Uniform inset from the window content to the stack (label + buttons).
     private static let contentPadding: CGFloat = 12
     /// Space between the black label and the floating button row.
@@ -503,11 +513,23 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     ]
     private var fontFamilyIndex: Int = 0
 
-    private static let toolBarHeight: CGFloat = 48
+    /// Inset between the toolbar chrome and the button row (all sides).
+    private static let toolBarPadding: CGFloat = 2
+    private static let iconButtonSize: CGFloat = 44
+    private static let toolBarHeight: CGFloat = iconButtonSize + toolBarPadding * 2
     private static let toolBarCornerRadius: CGFloat = 10
-    private static let iconButtonSize: CGFloat = 40
+    /// Cycles with the alignment toolbar button: left → center → right.
+    private static let textAlignments: [NSTextAlignment] = [.left, .center, .right]
+    /// Minimum width so the editing toolbar row fits (8 buttons + spacing + horizontal insets).
+    private static let minWidthForToolBar: CGFloat = 8 * iconButtonSize + 7 * 2 + toolBarPadding * 2
 
-    private var noteFontSize: CGFloat = 44
+    private static var initialStackContentWidth: CGFloat {
+        max(minLabelWidth, minWidthForToolBar)
+    }
+
+    private var noteFontSize: CGFloat = 48
+    /// Default: center (index 1).
+    private var textAlignmentIndex: Int = 1
 
     private var noteFont: NSFont {
         let entry = Self.fontFamilies[fontFamilyIndex % Self.fontFamilies.count]
@@ -524,6 +546,16 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
 
     private var currentTextColor: NSColor {
         Self.textColors[textColorIndex % Self.textColors.count]
+    }
+
+    private func currentTextAlignment() -> NSTextAlignment {
+        Self.textAlignments[textAlignmentIndex % Self.textAlignments.count]
+    }
+
+    private func paragraphStyleForTyping() -> NSParagraphStyle {
+        let m = NSMutableParagraphStyle()
+        m.alignment = currentTextAlignment()
+        return m
     }
 
     override init() {
@@ -633,6 +665,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         scrollView.documentView = textView
 
         scrollViewHeightConstraint = scrollView.heightAnchor.constraint(equalToConstant: minTextAreaHeightForNote())
+        labelWidthConstraint = labelChrome.widthAnchor.constraint(equalToConstant: Self.minLabelWidth)
 
         labelChrome.addSubview(scrollView)
         NSLayoutConstraint.activate([
@@ -641,7 +674,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
             scrollView.trailingAnchor.constraint(equalTo: labelChrome.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: labelChrome.bottomAnchor),
             scrollViewHeightConstraint,
-            labelChrome.widthAnchor.constraint(equalToConstant: Self.preferredLabelWidth),
+            labelWidthConstraint,
         ])
 
         styleToolBarIconButton(closeButton, symbolName: "trash", fallbackTitle: "Del", action: #selector(closeNote))
@@ -655,6 +688,9 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         updateTextColorButtonTint()
         styleToolBarIconButton(fontFamilyButton, symbolName: "textformat", fallbackTitle: "F", action: #selector(cycleFontFamily))
         fontFamilyButton.toolTip = "Font style (⌘F)"
+        styleToolBarIconButton(alignmentButton, symbolName: "text.aligncenter", fallbackTitle: "¶", action: #selector(cycleTextAlignment))
+        alignmentButton.toolTip = "Text alignment"
+        updateAlignmentButtonSymbol()
         styleToolBarIconButton(saveButton, symbolName: "checkmark.circle.fill", fallbackTitle: "Save", action: #selector(save))
         saveButton.toolTip = "Save note (⌘↵)"
         styleFloatingActionButton(editButton, action: #selector(edit), isPrimary: false)
@@ -670,6 +706,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         toolBarStack.addArrangedSubview(increaseFontButton)
         toolBarStack.addArrangedSubview(textColorButton)
         toolBarStack.addArrangedSubview(fontFamilyButton)
+        toolBarStack.addArrangedSubview(alignmentButton)
         toolBarStack.addArrangedSubview(saveButton)
         toolBarStack.addArrangedSubview(editButton)
 
@@ -681,8 +718,8 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         toolBar.addSubview(toolBarStack)
         NSLayoutConstraint.activate([
             toolBar.heightAnchor.constraint(equalToConstant: Self.toolBarHeight),
-            toolBarStack.leadingAnchor.constraint(equalTo: toolBar.leadingAnchor, constant: 4),
-            toolBarStack.trailingAnchor.constraint(equalTo: toolBar.trailingAnchor, constant: -4),
+            toolBarStack.leadingAnchor.constraint(equalTo: toolBar.leadingAnchor, constant: Self.toolBarPadding),
+            toolBarStack.trailingAnchor.constraint(equalTo: toolBar.trailingAnchor, constant: -Self.toolBarPadding),
             toolBarStack.centerYAnchor.constraint(equalTo: toolBar.centerYAnchor),
         ])
 
@@ -708,7 +745,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         ])
 
         window.minSize = NSSize(
-            width: Self.preferredLabelWidth + Self.contentPadding * 2,
+            width: Self.initialStackContentWidth + Self.contentPadding * 2,
             height: Self.contentPadding * 2 + Self.minTextAreaHeight + Self.labelToButtonsSpacing + Self.toolBarHeight
         )
 
@@ -735,7 +772,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     private static func initialContentSize() -> NSSize {
         let textH = estimatedMinTextHeightForDefaultFont()
         let h = Self.contentPadding * 2 + textH + Self.labelToButtonsSpacing + Self.toolBarHeight
-        return NSSize(width: Self.preferredLabelWidth + Self.contentPadding * 2, height: h)
+        return NSSize(width: Self.initialStackContentWidth + Self.contentPadding * 2, height: h)
     }
 
     private static func estimatedMinTextHeightForDefaultFont() -> CGFloat {
@@ -746,6 +783,36 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     private func minTextAreaHeightForNote() -> CGFloat {
         let inset = textView.textContainerInset
         return max(Self.minTextAreaHeight, ceil(noteFontSize * 1.15) + inset.height * 2)
+    }
+
+    /// Width of the label: longest line (single-line measure per paragraph) plus insets, clamped to `minLabelWidth`…`maxLabelWidth`.
+    private func clampedLabelWidthFromText() -> CGFloat {
+        guard let storage = textView.textStorage, storage.length > 0 else {
+            return Self.minLabelWidth
+        }
+        let insetW = textView.textContainerInset.width * 2
+        let linePad = (textView.textContainer?.lineFragmentPadding ?? 5) * 2
+        let huge = CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        let opts: NSString.DrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+        let ns = storage.string as NSString
+        var maxLine: CGFloat = 0
+        var i = 0
+        while i < ns.length {
+            var lineStart = 0
+            var lineEnd = 0
+            var contentsEnd = 0
+            ns.getLineStart(&lineStart, end: &lineEnd, contentsEnd: &contentsEnd, for: NSRange(location: i, length: 1))
+            let len = max(0, contentsEnd - lineStart)
+            if len > 0 {
+                let r = NSRange(location: lineStart, length: len)
+                let sub = storage.attributedSubstring(from: r)
+                let rect = sub.boundingRect(with: huge, options: opts, context: nil)
+                maxLine = max(maxLine, ceil(rect.width))
+            }
+            i = lineEnd
+        }
+        let raw = maxLine + insetW + linePad
+        return min(max(raw, Self.minLabelWidth), Self.maxLabelWidth)
     }
 
     /// Measures text height — always returns the full natural height (no cap, no scrolling).
@@ -764,12 +831,18 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     }
 
     private func updateContentSizing(preserveWindowTop: Bool) {
+        let labelW = clampedLabelWidthFromText()
+        let stackW = max(labelW, Self.minWidthForToolBar)
+        labelWidthConstraint.constant = labelW
+
+        window.contentView?.layoutSubtreeIfNeeded()
+
         let textH = measuredTextAreaHeight()
         scrollViewHeightConstraint.constant = textH
 
         window.contentView?.layoutSubtreeIfNeeded()
 
-        let contentW = Self.preferredLabelWidth + Self.contentPadding * 2
+        let contentW = stackW + Self.contentPadding * 2
         let contentH = Self.contentPadding * 2 + textH + Self.labelToButtonsSpacing + Self.toolBarHeight
 
         let oldFrame = window.frame
@@ -785,17 +858,20 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     private func applyNoteFontSize(updateWindow: Bool) {
         let f = noteFont
         let color = currentTextColor
+        let ps = paragraphStyleForTyping()
         textView.font = f
         if let storage = textView.textStorage, storage.length > 0 {
             let full = NSRange(location: 0, length: storage.length)
             storage.addAttribute(.font, value: f, range: full)
             storage.addAttribute(.foregroundColor, value: color, range: full)
+            storage.addAttribute(.paragraphStyle, value: ps, range: full)
         }
         textView.textColor = color
         textView.insertionPointColor = color
         textView.typingAttributes = [
             .font: f,
             .foregroundColor: color,
+            .paragraphStyle: ps,
         ]
         if updateWindow {
             updateContentSizing(preserveWindowTop: true)
@@ -804,12 +880,47 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
 
     private func applyTextColor() {
         let color = currentTextColor
+        let ps = paragraphStyleForTyping()
         if let storage = textView.textStorage, storage.length > 0 {
             storage.addAttribute(.foregroundColor, value: color, range: NSRange(location: 0, length: storage.length))
         }
         textView.textColor = color
         textView.insertionPointColor = color
         textView.typingAttributes[.foregroundColor] = color
+        textView.typingAttributes[.paragraphStyle] = ps
+    }
+
+    private func applyParagraphAlignmentToFullDocument() {
+        let ps = paragraphStyleForTyping()
+        if let storage = textView.textStorage, storage.length > 0 {
+            storage.addAttribute(.paragraphStyle, value: ps, range: NSRange(location: 0, length: storage.length))
+        }
+        var ta = textView.typingAttributes
+        ta[.paragraphStyle] = ps
+        textView.typingAttributes = ta
+    }
+
+    private func updateAlignmentButtonSymbol() {
+        let name: String
+        switch currentTextAlignment() {
+        case .left: name = "text.alignleft"
+        case .center: name = "text.aligncenter"
+        case .right: name = "text.alignright"
+        default: name = "text.aligncenter"
+        }
+        let cfg = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+        if let symbol = NSImage(systemSymbolName: name, accessibilityDescription: "Text alignment")?.withSymbolConfiguration(cfg) {
+            symbol.isTemplate = true
+            alignmentButton.image = symbol
+            alignmentButton.imagePosition = .imageOnly
+        }
+    }
+
+    @objc private func cycleTextAlignment() {
+        textAlignmentIndex = (textAlignmentIndex + 1) % Self.textAlignments.count
+        applyParagraphAlignmentToFullDocument()
+        updateAlignmentButtonSymbol()
+        updateContentSizing(preserveWindowTop: true)
     }
 
     private func styleToolBarIconButton(_ button: NSButton, symbolName: String, fallbackTitle: String, action: Selector) {
@@ -899,6 +1010,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
             button.contentTintColor = .white
         }
         NSLayoutConstraint.activate([
+            button.widthAnchor.constraint(equalToConstant: Self.iconButtonSize),
             button.heightAnchor.constraint(equalToConstant: Self.iconButtonSize),
         ])
     }
@@ -932,7 +1044,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     func showEditing() {
         applyMode(.editing)
         updateContentSizing(preserveWindowTop: false)
-        let sz = window.contentView?.bounds.size ?? NSSize(width: Self.preferredLabelWidth + Self.contentPadding * 2, height: 200)
+        let sz = window.contentView?.bounds.size ?? NSSize(width: Self.initialStackContentWidth + Self.contentPadding * 2, height: 200)
         Self.placeCenteredInVisibleFrame(window, size: sz)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
@@ -971,11 +1083,28 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     }
 
     func hide() {
-        window.orderOut(nil)
+        guard !isParkedOffScreenForHideAll else { return }
+        isParkedOffScreenForHideAll = true
+        frameBeforeHideAll = window.frame
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        var f = window.frame
+        f.origin = NSPoint(x: -120_000, y: -120_000)
+        window.setFrame(f, display: false)
     }
 
     func show() {
+        if isParkedOffScreenForHideAll {
+            isParkedOffScreenForHideAll = false
+            window.ignoresMouseEvents = false
+            window.alphaValue = 1
+            if let r = frameBeforeHideAll {
+                window.setFrame(r, display: true)
+                frameBeforeHideAll = nil
+            }
+        }
         window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
         window.setIsVisible(true)
     }
 
@@ -1008,6 +1137,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         increaseFontButton.isHidden = !isEditing
         textColorButton.isHidden = !isEditing
         fontFamilyButton.isHidden = !isEditing
+        alignmentButton.isHidden = !isEditing
         toolBar.alphaValue = isEditing ? 1 : 0
         toolBar.passThrough = !isEditing
         rootChrome.updateTrackingAreas()
