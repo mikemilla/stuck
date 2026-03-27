@@ -6,6 +6,7 @@ private final class StickyWindow: NSWindow {
     var onCommandF: (() -> Void)?
     var onCommandDelete: (() -> Void)?
     var onCommandC: (() -> Void)?
+    var onCommandL: (() -> Void)?
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -14,6 +15,7 @@ private final class StickyWindow: NSWindow {
         if event.modifierFlags.contains(.command) {
             if event.charactersIgnoringModifiers == "f" { onCommandF?(); return }
             if event.charactersIgnoringModifiers == "c" { onCommandC?(); return }
+            if event.charactersIgnoringModifiers == "l" { onCommandL?(); return }
             if event.keyCode == 51 { onCommandDelete?(); return }
         }
         super.keyDown(with: event)
@@ -131,6 +133,7 @@ private final class NoteTextView: NSTextView {
     var onCommandF: (() -> Void)?
     var onCommandDelete: (() -> Void)?
     var onCommandC: (() -> Void)?
+    var onCommandL: (() -> Void)?
     var draggingMovesWindow = false {
         didSet { if draggingMovesWindow != oldValue { updateTrackingAreas() } }
     }
@@ -255,6 +258,10 @@ private final class NoteTextView: NSTextView {
                 } else {
                     onCommandC?()
                 }
+                return
+            }
+            if event.charactersIgnoringModifiers == "l", !draggingMovesWindow {
+                onCommandL?()
                 return
             }
             if event.keyCode == 51 {
@@ -467,11 +474,6 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     private var labelWidthConstraint: NSLayoutConstraint!
     private var textChangeObserver: NSObjectProtocol?
 
-    /// “Hide All Notes” parks the window off-screen with `alphaValue` 0 instead of `orderOut`, so Stuck never
-    /// loses all on-cycle windows (that handoff is what tends to slide Mission Control to another Space).
-    private var isParkedOffScreenForHideAll = false
-    private var frameBeforeHideAll: NSRect?
-
     /// Empty / short notes start this narrow; width grows with the longest line up to `maxLabelWidth`.
     private static let minLabelWidth: CGFloat = 96
     private static let maxLabelWidth: CGFloat = 520
@@ -518,8 +520,8 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     private static let iconButtonSize: CGFloat = 44
     private static let toolBarHeight: CGFloat = iconButtonSize + toolBarPadding * 2
     private static let toolBarCornerRadius: CGFloat = 10
-    /// Cycles with the alignment toolbar button: left → center → right.
-    private static let textAlignments: [NSTextAlignment] = [.left, .center, .right]
+    /// Cycles with the alignment toolbar button: center → left → right.
+    private static let textAlignments: [NSTextAlignment] = [.center, .left, .right]
     /// Minimum width so the editing toolbar row fits (8 buttons + spacing + horizontal insets).
     private static let minWidthForToolBar: CGFloat = 8 * iconButtonSize + 7 * 2 + toolBarPadding * 2
 
@@ -528,8 +530,8 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     }
 
     private var noteFontSize: CGFloat = 48
-    /// Default: center (index 1).
-    private var textAlignmentIndex: Int = 1
+    /// Default: center (index 0).
+    private var textAlignmentIndex: Int = 0
 
     private var noteFont: NSFont {
         let entry = Self.fontFamilies[fontFamilyIndex % Self.fontFamilies.count]
@@ -574,6 +576,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         (window as? StickyWindow)?.onCommandF = { [weak self] in self?.cycleFontFamily() }
         (window as? StickyWindow)?.onCommandDelete = { [weak self] in self?.closeNote() }
         (window as? StickyWindow)?.onCommandC = { [weak self] in self?.cycleTextColor() }
+        (window as? StickyWindow)?.onCommandL = { [weak self] in self?.cycleTextAlignment() }
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = true
@@ -655,6 +658,9 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         textView.onCommandC = { [weak self] in
             self?.cycleTextColor()
         }
+        textView.onCommandL = { [weak self] in
+            self?.cycleTextAlignment()
+        }
 
         clipView.drawsBackground = false
         clipView.dragStateSource = textView
@@ -689,7 +695,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         styleToolBarIconButton(fontFamilyButton, symbolName: "textformat", fallbackTitle: "F", action: #selector(cycleFontFamily))
         fontFamilyButton.toolTip = "Font style (⌘F)"
         styleToolBarIconButton(alignmentButton, symbolName: "text.aligncenter", fallbackTitle: "¶", action: #selector(cycleTextAlignment))
-        alignmentButton.toolTip = "Text alignment"
+        alignmentButton.toolTip = "Text alignment (⌘L)"
         updateAlignmentButtonSymbol()
         styleToolBarIconButton(saveButton, symbolName: "checkmark.circle.fill", fallbackTitle: "Save", action: #selector(save))
         saveButton.toolTip = "Save note (⌘↵)"
@@ -1083,29 +1089,24 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
     }
 
     func hide() {
-        guard !isParkedOffScreenForHideAll else { return }
-        isParkedOffScreenForHideAll = true
-        frameBeforeHideAll = window.frame
-        window.alphaValue = 0
-        window.ignoresMouseEvents = true
-        var f = window.frame
-        f.origin = NSPoint(x: -120_000, y: -120_000)
-        window.setFrame(f, display: false)
+        window.makeFirstResponder(nil)
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.1
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            window.animator().alphaValue = 0
+        } completionHandler: {
+            self.window.ignoresMouseEvents = true
+        }
     }
 
     func show() {
-        if isParkedOffScreenForHideAll {
-            isParkedOffScreenForHideAll = false
-            window.ignoresMouseEvents = false
-            window.alphaValue = 1
-            if let r = frameBeforeHideAll {
-                window.setFrame(r, display: true)
-                frameBeforeHideAll = nil
-            }
+        window.ignoresMouseEvents = false
+        window.alphaValue = 0
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.12
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            window.animator().alphaValue = 1
         }
-        window.makeKeyAndOrderFront(nil)
-        window.orderFrontRegardless()
-        window.setIsVisible(true)
     }
 
     @objc private func closeNote() {
