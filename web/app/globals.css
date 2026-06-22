@@ -1,0 +1,212 @@
+:root {
+  --bg: #0b0b0f;
+  --bg-2: #14141c;
+  --card: rgba(255, 255, 255, 0.04);
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f4f4f6;
+  --muted: #a0a0ad;
+  --accent: #ffd60a;
+  --accent-2: #ff375f;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+a {
+  color: inherit;
+}
+
+.page {
+  min-height: 100vh;
+  background: radial-gradient(
+      1200px 600px at 50% -10%,
+      rgba(255, 214, 10, 0.12),
+      transparent 60%
+    ),
+    radial-gradient(900px 500px at 90% 10%, rgba(255, 55, 95, 0.1), transparent 55%),
+    var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.container {
+  width: 100%;
+  max-width: 920px;
+  padding: 0 24px;
+}
+
+/* Hero */
+.hero {
+  text-align: center;
+  padding: 96px 0 56px;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 6px 14px;
+  margin-bottom: 28px;
+}
+
+.title {
+  font-size: clamp(48px, 9vw, 88px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.tagline {
+  font-size: clamp(18px, 3vw, 24px);
+  color: var(--muted);
+  margin: 22px auto 0;
+  max-width: 560px;
+}
+
+/* Download */
+.cta {
+  margin-top: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--accent);
+  color: #1a1300;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 16px 30px;
+  border-radius: 14px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: 0 10px 30px rgba(255, 214, 10, 0.25);
+}
+
+.download:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(255, 214, 10, 0.35);
+}
+
+.req {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Preview note */
+.preview {
+  margin: 64px auto 0;
+  display: flex;
+  justify-content: center;
+}
+
+.note {
+  background: rgba(0, 0, 0, 0.72);
+  border-radius: 16px;
+  padding: 22px 26px;
+  font-size: 34px;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55);
+  transform: rotate(-3deg);
+}
+
+.note .accent {
+  color: var(--accent);
+}
+
+/* Features */
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin: 96px 0 0;
+}
+
+.feature {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 16px;
+  padding: 22px;
+}
+
+.feature h3 {
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.feature p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Install steps */
+.install {
+  margin: 80px 0 0;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 16px;
+  padding: 28px;
+}
+
+.install h2 {
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+
+.install ol {
+  padding-left: 20px;
+  color: var(--muted);
+  display: grid;
+  gap: 10px;
+}
+
+.install code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* Footer */
+footer {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 80px 0 48px;
+}
+
+.shortcuts {
+  margin-top: 8px;
+}
+
+.shortcuts kbd {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 12px;
+}
