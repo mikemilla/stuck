@@ -1,0 +1,8 @@
+/node_modules
+/.next
+/out
+next-env.d.ts
+*.tsbuildinfo
+
+# Generated download artifact (rebuild with `npm run package`)
+/public/Stuck.zip
