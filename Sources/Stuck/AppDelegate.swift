@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var notes: [StickyNoteController] = []
@@ -8,9 +9,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Strong reference — if this is deallocated the menu bar item vanishes.
     private var statusItem: NSStatusItem!
     private var toggleVisibilityItem: NSMenuItem!
+    private var launchAtLoginItem: NSMenuItem!
 
     private var hotKeyRef: EventHotKeyRef?
     private var toggleHotKeyRef: EventHotKeyRef?
+
+    /// Coalesces rapid persist requests (e.g. per keystroke) into one disk write.
+    private var persistWorkItem: DispatchWorkItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupMainMenu()
@@ -38,10 +43,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(toggleVisibilityItem)
 
         menu.addItem(.separator())
+        launchAtLoginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
+        menu.addItem(launchAtLoginItem)
+
+        menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Stuck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         statusItem.menu = menu
 
         registerGlobalHotKey()
+        setUpLaunchAtLogin()
+        restoreSavedNotes()
     }
 
     /// Provides Cut / Copy / Paste / Select All so ⌘C/V/X/A work in the borderless text view.
@@ -126,13 +137,76 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func newNote() {
+        let controller = makeNote()
+        controller.showEditing()
+    }
+
+    /// Creates a note and wires up close/state-change persistence, without showing it.
+    private func makeNote() -> StickyNoteController {
         let controller = StickyNoteController()
         controller.onClose = { [weak self, weak controller] in
             guard let self, let controller else { return }
             self.notes.removeAll { $0 === controller }
+            self.persistNotesNow()
+        }
+        controller.onStateChanged = { [weak self] in
+            self?.schedulePersist()
         }
         notes.append(controller)
-        controller.showEditing()
+        return controller
+    }
+
+    // MARK: - Persistence
+
+    private func restoreSavedNotes() {
+        for state in NotePersistence.shared.load() {
+            let controller = makeNote()
+            controller.restore(from: state)
+        }
+    }
+
+    /// Debounced save — used for high-frequency changes like typing.
+    private func schedulePersist() {
+        persistWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.persistNotesNow() }
+        persistWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+    }
+
+    private func persistNotesNow() {
+        persistWorkItem?.cancel()
+        NotePersistence.shared.save(notes.map { $0.currentState() })
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        persistNotesNow()
+    }
+
+    // MARK: - Launch at login
+
+    /// Enables launch-at-login by default on first run so notes reappear after a restart.
+    private func setUpLaunchAtLogin() {
+        if SMAppService.mainApp.status == .notRegistered {
+            try? SMAppService.mainApp.register()
+        }
+        updateLaunchAtLoginItem()
+    }
+
+    private func updateLaunchAtLoginItem() {
+        launchAtLoginItem.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled {
+                try SMAppService.mainApp.unregister()
+            } else {
+                try SMAppService.mainApp.register()
+            }
+        } catch {
+            NSLog("Stuck: failed to toggle launch at login: \(error)")
+        }
+        updateLaunchAtLoginItem()
     }
 }
 

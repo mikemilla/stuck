@@ -449,6 +449,8 @@ private final class ToolBarContainerView: NSView {
 /// One sticky note: **editing** (type + Save) or **saved** (drag anywhere + Edit).
 final class StickyNoteController: NSObject, NSWindowDelegate {
     var onClose: (() -> Void)?
+    /// Called whenever something worth persisting changes (text, style, position).
+    var onStateChanged: (() -> Void)?
 
     private enum Mode { case editing, saved }
 
@@ -761,6 +763,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
             queue: .main
         ) { [weak self] _ in
             self?.updateContentSizing(preserveWindowTop: true)
+            self?.onStateChanged?()
         }
 
         applyMode(.editing)
@@ -927,6 +930,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         applyParagraphAlignmentToFullDocument()
         updateAlignmentButtonSymbol()
         updateContentSizing(preserveWindowTop: true)
+        onStateChanged?()
     }
 
     private func styleToolBarIconButton(_ button: NSButton, symbolName: String, fallbackTitle: String, action: Selector) {
@@ -975,6 +979,7 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         noteFontSize = next
         applyNoteFontSize(updateWindow: true)
         updateFontStepperButtons()
+        onStateChanged?()
     }
 
     @objc private func increaseNoteFontSize() {
@@ -983,18 +988,21 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         noteFontSize = next
         applyNoteFontSize(updateWindow: true)
         updateFontStepperButtons()
+        onStateChanged?()
     }
 
     @objc private func cycleTextColor() {
         textColorIndex = (textColorIndex + 1) % Self.textColors.count
         applyTextColor()
         updateTextColorButtonTint()
+        onStateChanged?()
     }
 
     @objc private func cycleFontFamily() {
         fontFamilyIndex = (fontFamilyIndex + 1) % Self.fontFamilies.count
         applyNoteFontSize(updateWindow: true)
         fontFamilyButton.toolTip = "Font: \(Self.fontFamilies[fontFamilyIndex].name) (⌘F)"
+        onStateChanged?()
     }
 
     private func styleFloatingActionButton(_ button: ToolBarButton, action: Selector, isPrimary: Bool) {
@@ -1076,6 +1084,50 @@ final class StickyNoteController: NSObject, NSWindowDelegate {
         detectLinks()
         applyMode(.saved)
         updateContentSizing(preserveWindowTop: true)
+        onStateChanged?()
+    }
+
+    // MARK: - Persistence
+
+    /// Snapshot of the note's current text, styling and on-screen position.
+    func currentState() -> NoteState {
+        let origin = window.frame.origin
+        return NoteState(
+            text: textView.string,
+            x: Double(origin.x),
+            y: Double(origin.y),
+            colorIndex: textColorIndex,
+            fontFamilyIndex: fontFamilyIndex,
+            alignmentIndex: textAlignmentIndex,
+            fontSize: Double(noteFontSize)
+        )
+    }
+
+    /// Rebuilds a note from a saved snapshot and shows it (in saved mode) without
+    /// stealing focus or recentering — used when restoring on launch.
+    func restore(from state: NoteState) {
+        textColorIndex = state.colorIndex
+        fontFamilyIndex = state.fontFamilyIndex
+        textAlignmentIndex = state.alignmentIndex
+        noteFontSize = state.fontSize
+
+        textView.string = state.text
+        applyNoteFontSize(updateWindow: false)   // re-applies font/color/alignment to the whole document
+        updateTextColorButtonTint()
+        updateAlignmentButtonSymbol()
+        updateFontStepperButtons()
+        fontFamilyButton.toolTip = "Font: \(Self.fontFamilies[fontFamilyIndex % Self.fontFamilies.count].name) (⌘F)"
+        detectLinks()
+
+        applyMode(.saved)
+        updateContentSizing(preserveWindowTop: false)
+        window.setFrameOrigin(NSPoint(x: state.x, y: state.y))
+        window.orderFrontRegardless()
+        window.setIsVisible(true)
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        onStateChanged?()
     }
 
     @objc private func edit() {
